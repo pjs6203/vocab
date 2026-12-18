@@ -160,6 +160,22 @@ static void changeSearch(long i,BOOL open){
     dissolve(tools[i],.18,^{drawTools(i);});
     find=fields[i];if(open)[find becomeFirstResponder];else focusStudyPage();
 }
+static UIMenu *readerDisplayMenu(long i){
+    Arr keys=@[@"example",@"translation",@"synonyms",@"confusables",@"topics"];
+    Arr titles=@[@"영어 예문",@"예문 해석",@"유의어",@"혼동어",@"같은 주제"];
+    List items=ListNew();
+    for(long j=0;j<Count(keys);j++){
+        Str key=keys[j];
+        if(EQ(key,@"translation")&&!On(opt[@"example"]))continue;
+        UIAction *item=[UIAction actionWithTitle:titles[j] image:nil identifier:nil handler:^(UIAction *action){
+            if(i!=chosen||!EQ(page,@"read")||moving)return;
+            setOption(key,!On(opt[key]));
+            render();
+        }];
+        item.state=On(opt[key])?1:0;Add(items,item);
+    }
+    return [UIMenu menuWithTitle:@"표시 항목" image:[UIImage systemImageNamed:@"text.alignleft"] identifier:nil options:0 children:items];
+}
 static void drawTools(long i){
     double usable=surface.readerWidth;
     UIView *bar=tools[i];clear(bar);fields[i]=nil;badges[i]=nil;
@@ -207,7 +223,7 @@ static void drawTools(long i){
         opt[@"mask"]=@(!On(opt[@"mask"]));touch(@"opt");render();
     }];
     UIAction *prefs=[UIAction actionWithTitle:@"설정" image:[UIImage systemImageNamed:@"gearshape"] identifier:nil handler:^(UIAction *e){if(i==chosen&&atHome())settings();}];
-    more.menu=[UIMenu menuWithTitle:@"" children:@[mask,arrange,prefs]];more.showsMenuAsPrimaryAction=YES;
+    more.menu=[UIMenu menuWithTitle:@"" children:@[mask,readerDisplayMenu(i),arrange,prefs]];more.showsMenuAsPrimaryAction=YES;
     badges[i]=area(bar,box(usable-9,2,7,7),accent,3.5);badges[i].userInteractionEnabled=NO;
     badges[i].hidden=!incoming.count;
 }
@@ -308,7 +324,7 @@ static void drawHome(void){
     BOOL prefs=changeType||!EQ(previousOpt,opt);
     BOOL maskChanged=On(previousOpt[@"mask"])!=On(opt[@"mask"]);
     BOOL resizedText=changeType;
-    if(prefs)for(Str key in @[@"wordPx",@"meaningPx",@"examplePx",@"tight",@"related",@"example",@"translation"]){
+    if(prefs)for(Str key in @[@"wordPx",@"meaningPx",@"examplePx",@"tight",@"synonyms",@"confusables",@"topics",@"example",@"translation"]){
         if(!EQ(previousOpt[key],opt[key])){resizedText=YES;break;}
     }
     BOOL reload=reader&&(freshReader||snapshots[dest]!=rows||heights[dest]!=cache);
@@ -319,7 +335,7 @@ static void drawHome(void){
     if(resize){
         rebuildHome(dest);
     }else{
-        if(maskChanged){
+        if(maskChanged||resizedText){
             for(long i=0;i<3;i++)if(!On(tabState[i][@"search"]))drawTools(i);
         }else if(reader&&!EQ(oldHeader,tabState[dest]))drawTools(dest);
         for(long i=0;i<3;i++){
@@ -337,7 +353,8 @@ static void drawHome(void){
             NSIndexPath *firstVisible=v.indexPathsForVisibleRows.firstObject;
             long anchor=firstVisible.row;
             double delta=firstVisible?v.contentOffset.y-[v rectForRowAtIndexPath:firstVisible].origin.y:0;
-            heights[i]=DictNew();[opened[i] removeAllObjects];
+            heights[i]=DictNew();
+            if(maskChanged||(i==dest&&reload))[opened[i] removeAllObjects];
             loadRows(i,i==dest&&reload);
             if(prefs&&!(i==dest&&reload)&&firstVisible&&anchor<Count(snapshots[i])){
                 [v layoutIfNeeded];

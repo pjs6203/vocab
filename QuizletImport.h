@@ -258,7 +258,7 @@ static VButton *importRows(void){
             hint(F(@"새 단어 %ld개 · 새 즐겨찾기 %ld개\n같은 세트의 중복 단어는 뜻을 합칩니다. 기존 즐겨찾기는 유지됩니다.",Int(plan[@"added"]),Count(plan[@"flags"])));
         }
     }else if(importFlags.length)hint(@"즐겨찾기 목록이 준비되었습니다. 전체 세트를 추가하십시오.");
-    hint(@"세트와 해당 퀴즈는 이 기기에 저장됩니다. 기본 사전에 있는 단어의 즐겨찾기만 Sites와 동기화됩니다.");
+    hint(syncConfigured()?@"세트와 해당 퀴즈는 이 기기에 저장됩니다. 기본 사전에 있는 단어의 즐겨찾기만 Sites와 동기화됩니다.":@"세트와 퀴즈, 즐겨찾기는 이 기기에 저장됩니다.");
     finishScroll();
     return primary(@"가져오기",plan&&!plan[@"error"],^{
         [root endEditing:YES];

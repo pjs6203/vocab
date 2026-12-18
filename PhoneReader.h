@@ -17,8 +17,8 @@ static double phoneLinks(UIView *body,Str w,Arr d,double span,double y,BOOL tigh
     const double rowH=tight?24:28;
     double bottom=y,previousEnd=0;
     for(long g=5;g<=7;g++){
+        if(!visibleRelation(d,g))continue;
         Arr terms=d[g];long count=lo(g==6?1:2,Count(terms));
-        if(!count||(g==7&&(Count(d[5])||Count(d[6]))))continue;
         Str caption=(@[@"유의어",@"혼동어",@"같은 주제"])[g-5];
         double labelW=g==7?57:40;
         double widths[2]={0},heights[2]={0};
@@ -80,7 +80,7 @@ static double phoneCard(UIView *p,Arr row,BOOL full,NSMutableSet *visibleWords){
                       0,y+(tight?5:9),c.span,type.example,type.translation,tight?2:4,NO);
     }
     double textHeight=y;
-    if(!full&&On(opt[@"related"]))y=phoneLinks(body,w,d,c.span,y,tight);
+    if(!full)y=phoneLinks(body,w,d,c.span,y,tight);
     if(body){
         body.frame=box(c.start,layout.bodyY,c.span,y);body->textHeight=textHeight;
         if(!full&&On(opt[@"mask"]))setWordMask(p,w,visibleWords,NO);

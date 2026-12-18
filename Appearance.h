@@ -16,7 +16,7 @@ static void compactSettings(void){
     refreshAccountUI();
     if(!writeOK)hint(@"저장 공간이 부족합니다. 변경 사항을 저장하지 못했습니다.");
     y+=26;
-    UILabel *credit=label(scroll,@"Vocab 1.4.1",13,NO,muted,box(0,y,usable,24));
+    UILabel *credit=label(scroll,@"Vocab 1.4.2",13,NO,muted,box(0,y,usable,24));
     credit.textAlignment=1;y+=24;
     finishScroll();
 }
@@ -38,19 +38,23 @@ static void displaySample(void){
         t=exampleText(sample,d[3],On(opt[@"translation"])?d[4]:nil,x,t+(tight?5:10),
                       span,styles.example,styles.translation,tight?2:5,NO);
     }
-    if(On(opt[@"related"])){
+    if(On(opt[@"synonyms"]))
         t=line(sample,F(@"유의어    %@  ·  %@",d[5][0],d[5][1]),14,NO,hex(0xa5c4ef),x,t+(tight?8:13),span);
+    if(On(opt[@"confusables"]))
         t=line(sample,F(@"혼동어    %@",d[6][0]),14,NO,accent,x,t+(tight?4:9),span);
-    }
     double height=mx(t,term)+17;
     sample.frame=box(0,sample.frame.origin.y,w+34,height);
     scroll.contentSize=CGSizeMake(w+34,sample.frame.origin.y+height+24);
 }
 static void readingRows(void){
-    groupLabel(@"단어장과 부록");
+    groupLabel(@"예문");
     toggle(@"영어 예문",opt,@"example");
     toggle(@"예문 해석",opt,@"translation");
-    toggle(@"관련 단어",opt,@"related");
+    gapGroup();
+    groupLabel(@"관련 단어");
+    toggle(@"유의어",opt,@"synonyms");
+    toggle(@"혼동어",opt,@"confusables");
+    toggle(@"같은 주제",opt,@"topics");
     gapGroup();
     singleAction(@"보기 설정 초기화",red,^{
         confirm(@"보기 설정을 초기화하시겠습니까?",@"글자 크기와 간격, 가리기, 표시 항목이 기본값으로 돌아갑니다.",@"초기화",^{
@@ -227,7 +231,7 @@ static void showSettings(void){
     preferenceLink(PrefImport,@"square.and.arrow.down");
     preferenceLink(PrefSync,@"arrow.triangle.2.circlepath");
     if(!writeOK)hint(@"저장 공간이 부족합니다. 변경 사항을 저장하지 못했습니다.");
-    label(scroll,@"Vocab 1.4.1",13,NO,muted,box(15,y+24,usable-30,22));y+=46;
+    label(scroll,@"Vocab 1.4.2",13,NO,muted,box(15,y+24,usable-30,22));y+=46;
     finishScroll();endGroup();usable=original;
     area(root,box(g.x+g.first+g.gap*.5,offset+9,.5,bottom-offset-32),[ink colorWithAlphaComponent:.11],0);
     UILabel *heading=label(root,@"",23,YES,ink,box(g.x+g.first+g.gap,offset+5,g.second,36));

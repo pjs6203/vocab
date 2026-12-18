@@ -3,13 +3,13 @@ from pathlib import Path
 import plistlib,struct,json,hashlib,zipfile,os,sys,subprocess,re
 from prepare import make
 os.chdir(Path(__file__).resolve().parent)
-file=Path('dist/Vocab-LC-1.4.1.ipa')
+file=Path('dist/Vocab-LC-1.4.2.ipa')
 with zipfile.ZipFile(file) as z:
     assert not z.testzip()
     prefix='Payload/Vocab.app/'
     p=plistlib.loads(z.read(prefix+'Info.plist'))
     assert p['CFBundleIdentifier']=='app.vocab.transfer.native'
-    assert p['CFBundleShortVersionString']=='1.4.1' and p['CFBundleVersion']=='17'
+    assert p['CFBundleShortVersionString']=='1.4.2' and p['CFBundleVersion']=='18'
     assert p['UIDeviceFamily']==[1,2] and len(p['UISupportedInterfaceOrientations~ipad'])==4
     exe=prefix+p['CFBundleExecutable']
     assert (z.getinfo(exe).external_attr>>16)&0o111
@@ -124,6 +124,9 @@ with TemporaryDirectory() as temp:
     detailcheck=Path(temp)/'verify-detail'
     subprocess.run(['cc','-O2','-std=c11','-Wall','-Werror','verify-detail.c','-lm','-o',detailcheck],check=True)
     subprocess.run([detailcheck],check=True)
+    displaycheck=Path(temp)/'verify-display'
+    subprocess.run(['cc','-O2','-std=c11','-Wall','-Werror','verify-display.c','-o',displaycheck],check=True)
+    subprocess.run([displaycheck],check=True)
     examplecheck=Path(temp)/'verify-example'
     subprocess.run(['cc','-O2','-std=c11','-Wall','-Werror','verify-example.c','-lm','-o',examplecheck],check=True)
     subprocess.run([examplecheck],check=True)
@@ -275,7 +278,7 @@ assert 'if(!EQ(page,@"type")&&!padPref(PrefType))return;' in prefs and 'importRo
 assert 'refreshPadAccount();' in main and 'if(!padPref(PrefSync)||scroll.tag!=PrefPanel)return;' in prefs
 assert 'prefIndex=i;selection();preferenceSelection();drawPreferencePane(YES);' in prefs
 assert 'if(sender.tag==4&&importing())' in main and imports.count('!importing()')==2
-assert b'Vocab 1.4.1' in b and '교재 위치'.encode('utf-16-le') in b
+assert b'Vocab 1.4.2' in b and '교재 위치'.encode('utf-16-le') in b
 routes={(key,r[1],r[0]) for key,values in data['lists'].items() for r in values}
 total=0
 groups=0
@@ -291,6 +294,20 @@ for w,values in data['occ'].items():
     groups+=len(order)
     assert all(k in data['words'] for a in data['words'][w][5:8] for k in a)
 print('Catalog grouping model checked',total,'unique book references in',groups,'groups. Source paths, segmented relations, pane updates and controls verified statically.')
+controls=Path('Controls.h').read_text()
+studytext=Path('Study.h').read_text()
+for title,key in [('영어 예문','example'),('예문 해석','translation'),('유의어','synonyms'),('혼동어','confusables'),('같은 주제','topics')]:
+    assert f'toggle(@"{title}",opt,@"{key}");' in prefs
+    assert f'@"{key}":@YES' in studytext and reader.count(f'@"{key}"')>=2
+assert 'setOption(key,sender.on)' in controls and 'setOption(key,!On(opt[key]))' in reader
+assert 'translation.enabled=sender.on;' in controls and 'sw.enabled=On(opt[@"example"]);' in controls
+assert 'readerDisplayMenu(i)' in reader and 'if(maskChanged||resizedText)' in reader
+assert 'opt=db[@"opt"];normalizeRelations();' in studytext
+assert 'if(On(opt[@"confusables"]))' in prefs and 'if(On(opt[@"synonyms"]))' in prefs
+for src in [main,Path('PhoneReader.h').read_text()]:
+    assert 'if(!visibleRelation(d,g))continue;' in src
+    assert 'On(opt[@"related"])' not in src
+print('Display settings, menu state, preview, phone and tablet reader integration verified in source.')
 example=Path('ExampleText.h').read_text()
 assert 'if(!english.length)return start;' in example
 assert 'if(translation.length)end=line(' in example and 'if(parent)exampleRule(' in example

@@ -63,6 +63,11 @@ static void segments(Arr names,Arr values,Arr active,long cols,void(^select)(Str
     y+=((Count(values)+cols-1)/cols)*46+3;
 }
 static void updatePreview(void);
+static void setOption(Str key,BOOL value){
+    opt[key]=@(value);
+    if(EQ(key,@"synonyms")||EQ(key,@"confusables")||EQ(key,@"topics"))normalizeRelations();
+    openQuiz=NO;touch(@"opt");
+}
 static void toggle(Str title,Dict obj,Str key){
     UISwitch *sw=[[UISwitch alloc]initWithFrame:box(0,0,51,31)];
     sw.on=On(obj[key]);sw.onTintColor=hex(0x34c759);sw.accessibilityLabel=title;
@@ -72,8 +77,9 @@ static void toggle(Str title,Dict obj,Str key){
     menuLabel(title,17,ink,box(pad,y,tw,h));
     sw.frame=box(usable-pad-size.width,y+(h-size.height)*.5,size.width,size.height);
     [sw addAction:[UIAction actionWithHandler:^(UIAction *event){
-        UISwitch *sender=event.sender;obj[key]=@(sender.on);
-        if(obj==opt){openQuiz=NO;touch(@"opt");}else save();
+        UISwitch *sender=event.sender;
+        if(obj==opt)setOption(key,sender.on);
+        else{obj[key]=@(sender.on);save();}
         if(EQ(key,@"example")){
             UISwitch *translation=(UISwitch*)[scroll viewWithTag:8754];
             translation.enabled=sender.on;

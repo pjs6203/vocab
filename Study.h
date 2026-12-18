@@ -33,12 +33,26 @@ static BOOL localQuiz(Map q);
 static void touch(Str k){
     if(EQ(k,@"quiz")&&localQuiz(quiz)){save();return;}
     stamps[k]=@(hi(now(),[stamps[k] longLongValue]+1));changed=YES;save();}
+#import "DisplayRules.h"
+static void normalizeRelations(void){
+    int legacy=opt[@"related"]?On(opt[@"related"]):-1;
+    BOOL any=NO;
+    for(Str key in @[@"synonyms",@"confusables",@"topics"]){
+        if(!opt[key])opt[key]=@(relationSetting(-1,legacy)!=0);
+        any=any||On(opt[key]);
+    }
+    opt[@"related"]=@(any);
+}
+static BOOL visibleRelation(Arr d,long field){
+    Str key=field==5?@"synonyms":field==6?@"confusables":@"topics";
+    return showRelation(field,On(opt[key]),Count(d[5]),Count(d[6]),Count(d[7]));
+}
 static void attach(void){
-    opt=db[@"opt"];cfg=db[@"config"];quiz=db[@"quiz"];deck=quiz[@"deck"];progress=quiz[@"progress"];
+    opt=db[@"opt"];normalizeRelations();cfg=db[@"config"];quiz=db[@"quiz"];deck=quiz[@"deck"];progress=quiz[@"progress"];
     stars=db[@"stars"];stamps=db[@"stamps"];pending=db[@"pending"];sent=db[@"sent"];
 }
 static Map defaults(void){
-    return @{@"wordPx":@28,@"meaningPx":@16,@"examplePx":@14,@"mask":@NO,@"quizMask":@NO,@"translation":@YES,@"related":@YES,@"tight":@NO,@"example":@YES};
+    return @{@"wordPx":@28,@"meaningPx":@16,@"examplePx":@14,@"mask":@NO,@"quizMask":@NO,@"translation":@YES,@"related":@YES,@"synonyms":@YES,@"confusables":@YES,@"topics":@YES,@"tight":@NO,@"example":@YES};
 }
 static Dict initial(void){
     return [@{@"source":@"main",@"books":books,@"units":DictNew(),@"count":@"20",@"byBook":@NO,@"direction":@"meaning",@"instant":@YES,@"random":@YES,@"distractors":@"pos",@"examples":@YES,@"timed":@NO,@"minutes":@"10"} mutableCopy];

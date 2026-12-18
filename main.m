@@ -311,11 +311,11 @@ static double card(UIView *p,Arr row,BOOL full,NSMutableSet *visibleWords){
                       0,t+(dense?5:10),textWidth,ex,ex,dense?2:5,NO);
     }
     double textHeight=t;
-    if(!full&&On(opt[@"related"])){
+    if(!full){
         BOOL related=NO;
         double h=dense?26:32,lastEnd=0;
         for(long g=5;g<=7;g++){
-            if(!Count(d[g])||(g==7&&(Count(d[5])||Count(d[6]))))continue;
+            if(!visibleRelation(d,g))continue;
             if(!related){t+=dense?5:10;related=YES;}
             Str title=(@[@"유의어",@"혼동어",@"같은 주제"])[g-5];
             double base=0,labelWidth=g==7?67:51;
