@@ -15,8 +15,12 @@ static void focusStudyPage(void){
     if(![app isFirstResponder])[app becomeFirstResponder];
 }
 static void triggerStudyButton(UIView *parent,long tag){
-    VButton *target=(VButton*)[parent viewWithTag:tag];
-    if(target&&target.enabled&&!target.hidden)[target sendActionsForControlEvents:UIControlEventTouchUpInside];
+    // A row can be recycled or detached while a focus change is in flight.
+    UIView *view=[parent viewWithTag:tag];
+    if(![view isKindOfClass:[VButton class]]||!view.window||view.window!=root.window)return;
+    VButton *target=(VButton*)view;
+    if(![target isEnabled]||[target isHidden]||![target isUserInteractionEnabled])return;
+    [target sendActionsForControlEvents:UIControlEventTouchUpInside];
 }
 static void stepReader(int step){
     if(!Count(rows))return;
@@ -50,7 +54,7 @@ static BOOL handleStudyPress(StudyKey key){
         if(!Has(table.indexPathsForVisibleRows,path))return NO;
         UIView *entry=[table cellForRowAtIndexPath:path].contentView;
         UIView *cursor=[entry viewWithTag:VReaderFocus];
-        if(!cursor||cursor.hidden)return NO;
+        if(!cursor||[cursor isHidden])return NO;
         if(key==StudyStar){triggerStudyButton(entry,991);return YES;}
         if(key==StudyMask&&On(opt[@"mask"])){triggerStudyButton(entry,VMaskTag);return YES;}
         if(key==StudyEnter){detail(rows[focusRow][0],nil);return YES;}
@@ -63,6 +67,7 @@ static BOOL handleStudyPress(StudyKey key){
     if(!EQ(page,@"play")||!deck||Int(progress[@"end"])||key==StudyUp||key==StudyDown)return NO;
     if(expired()){doneQuiz();return YES;}
     long i=current();
+    if(!liveQuestion(i))return NO;
     BOOL locked=showAnswer(On(deck[@"config"][@"instant"]),answer(i));
     BOOL speech=canPronounce(EQ(question(i)[@"type"],@"meaning"),locked);
     StudyAction command=studyAction(key,quizRevealed(),locked,On(opt[@"quizMask"]),speech,i,total());

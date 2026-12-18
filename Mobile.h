@@ -153,7 +153,7 @@ static void receive(Map result,BOOL system){
     else setStatus(F(@"즐겨찾기 %ld개 · %@",Count(stars),incoming.count?@"새 학습 기록 도착":@"동기화 완료"),NO);
     if(EQ(page,@"login"))back();
     else if(EQ(page,@"sync")||EQ(page,@"settings"))refreshAccountUI();
-    else if(starChange&&(EQ(page,@"detail")||EQ(page,@"results")))refreshAccountUI();
+    else if(starChange&&(EQ(page,@"detail")||EQ(page,@"results")||EQ(page,@"play")))refreshAccountUI();
     else if(atHome()){
         if(starChange)refreshBookmarks();
         badgeUpdate();

@@ -16,7 +16,7 @@ static void compactSettings(void){
     refreshAccountUI();
     if(!writeOK)hint(@"저장 공간이 부족합니다. 변경 사항을 저장하지 못했습니다.");
     y+=26;
-    UILabel *credit=label(scroll,@"Vocab 1.4.2",13,NO,muted,box(0,y,usable,24));
+    UILabel *credit=label(scroll,@"Vocab 1.4.3",13,NO,muted,box(0,y,usable,24));
     credit.textAlignment=1;y+=24;
     finishScroll();
 }
@@ -231,7 +231,7 @@ static void showSettings(void){
     preferenceLink(PrefImport,@"square.and.arrow.down");
     preferenceLink(PrefSync,@"arrow.triangle.2.circlepath");
     if(!writeOK)hint(@"저장 공간이 부족합니다. 변경 사항을 저장하지 못했습니다.");
-    label(scroll,@"Vocab 1.4.2",13,NO,muted,box(15,y+24,usable-30,22));y+=46;
+    label(scroll,@"Vocab 1.4.3",13,NO,muted,box(15,y+24,usable-30,22));y+=46;
     finishScroll();endGroup();usable=original;
     area(root,box(g.x+g.first+g.gap*.5,offset+9,.5,bottom-offset-32),[ink colorWithAlphaComponent:.11],0);
     UILabel *heading=label(root,@"",23,YES,ink,box(g.x+g.first+g.gap,offset+5,g.second,36));

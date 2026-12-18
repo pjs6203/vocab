@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 #include "StudyKeys.h"
+#include "QuizBounds.h"
+#include "CardState.h"
 #include "TabletLayout.h"
 #include "QuizHeader.h"
 #include "DockGeometry.h"
@@ -93,8 +95,35 @@ static void keys(void){
     assert(studyAction(StudyStar,1,0,0,0,0,0)==StudyNoAction);
     puts("Physical study-key mapping, modifiers, masked/locked input, delayed re-selection, favorites, bounds, speech gating and submission confirmation passed.");
 }
+static void checkInputs(void){
+    for(long n=0;n<=6;n++)for(long a=0;a<=6;a++)for(long i=-1;i<=n;i++)
+        assert(validQuizPosition(i,n,a)==(n==a&&i>=0&&i<n));
+    for(long n=0;n<=6;n++)for(long correct=-2;correct<=5;correct++)for(long picked=-2;picked<=5;picked++)
+        assert(validQuizChoices(n,correct,picked)==(n==4&&correct>=0&&correct<=3&&picked>=-1&&picked<=3));
+    long checks=0;
+    for(int original=0;original<2;original++)for(int instant=0;instant<2;instant++)
+    for(int mask=0;mask<2;mask++)for(int chosen=-1;chosen<4;chosen++){
+        int edit=CardDefault;
+        for(int k=0;k<250;k++){
+            int visible=!mask||(k&1),locked=showAnswer(instant,chosen);
+            int voice=canPronounce(k&1,locked);
+            StudyKey star=studyKey(k%3?9:85,k%3?0:1ul<<21);
+            assert(studyAction(star,visible,locked,mask,voice,k%20,20)==StudyFavorite);
+            edit=cardChange(original,!cardResolved(original,edit));
+            assert(cardResolved(original,edit)==(original^((k+1)&1)));
+            if(k%2)assert(edit==CardDefault);
+            assert(studyAction(studyKey(19,0),visible,locked,mask,voice,k%20,20)==(voice?StudyPronounce:StudyNoAction));
+            checks++;
+        }
+    }
+    for(int mod=17;mod<=20;mod++){
+        assert(studyKey(9,1ul<<mod)==StudyIgnore);
+        assert(studyKey(19,1ul<<mod)==StudyIgnore);
+    }
+    printf("%ld favorite/voice routing and card state cases plus quiz bounds passed.\n",checks);
+}
 int main(void){
-    keys();
+    keys();checkInputs();
     exercise(1,1389,970,0,32,21,1);
     exercise(1,970,1389,0,32,21,1);
     exercise(1,1024,768,0,24,20,1);

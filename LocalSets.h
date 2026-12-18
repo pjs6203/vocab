@@ -8,7 +8,7 @@ static Str face(Str key,Str w){return localSpelling[key][w]?:spelling(w);}
 static Str quizSet(Map settings){return settings[@"localSet"]?:@"";}
 static BOOL localQuiz(Map q){return On(q[@"deck"][@"local"]);}
 static BOOL canUpload(Str key){
-    return !(EQ(key,@"quiz")&&localQuiz(quiz))&&Int(stamps[key])>Int(sent[key])&&db[key]!=nil;
+    return !(EQ(key,@"quiz")&&(!quiz||localQuiz(quiz)))&&Int(stamps[key])>Int(sent[key])&&db[key]!=nil;
 }
 static void indexSets(void){
     localNames=DictNew();localRows=DictNew();localDefs=DictNew();localSpelling=DictNew();

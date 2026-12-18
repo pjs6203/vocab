@@ -3,13 +3,13 @@ from pathlib import Path
 import plistlib,struct,json,hashlib,zipfile,os,sys,subprocess,re
 from prepare import make
 os.chdir(Path(__file__).resolve().parent)
-file=Path('dist/Vocab-LC-1.4.2.ipa')
+file=Path('dist/Vocab-LC-1.4.3.ipa')
 with zipfile.ZipFile(file) as z:
     assert not z.testzip()
     prefix='Payload/Vocab.app/'
     p=plistlib.loads(z.read(prefix+'Info.plist'))
     assert p['CFBundleIdentifier']=='app.vocab.transfer.native'
-    assert p['CFBundleShortVersionString']=='1.4.2' and p['CFBundleVersion']=='18'
+    assert p['CFBundleShortVersionString']=='1.4.3' and p['CFBundleVersion']=='19'
     assert p['UIDeviceFamily']==[1,2] and len(p['UISupportedInterfaceOrientations~ipad'])==4
     exe=prefix+p['CFBundleExecutable']
     assert (z.getinfo(exe).external_attr>>16)&0o111
@@ -229,7 +229,9 @@ print('Reader, quiz and result reveal paths checked for in-place updates without
 choiceHandler=play.split('static void pickAnswer(',1)[1].split('static void play(',1)[0]
 assert 'paintChoices(i,YES)' in choiceHandler and 'quizPrompt(i,YES,flip)' in choiceHandler
 assert not any(x in choiceHandler for x in ('redraw();','render();','quizLayout(','quizFooter(','clear(root)'))
-assert 'star(target(question(i)))' in play and 'paintQuizStar();if(builtIn(target(question(i))))[app syncNow]' in play
+assert 'Str term=target(question(i));' in play and 'star(term);selection();paintQuizStar();' in play
+assert 'if(builtIn(term))[app syncNow]' in play
+assert 'if(!acceptQuizInput(i))return;' in play and 'if(!liveQuestion(i))return NO;' in Path('PadInput.h').read_text()
 assert 'scroll=scroller(box(surface.promptX,l.promptY,surface.promptWidth,l.promptHeight))' in play
 assert 'list=scroller(box(surface.answersX,l.choicesY,usable,l.choicesHeight))' in play
 assert 'layoutForSurface(surface,top,bottom,measured)' in play and 'left=surface.answersX' in play
@@ -238,8 +240,33 @@ assert 'box(bodyX,start,textWidth,t)' in ui and 'split?mx(0,f.origin.x-bleed)' i
 assert 'padSetup(available,n,start)' in ui and 'scroll=form;usable=saved' in ui
 for selector in ('pressesBegan:withEvent:', 'keyCode', 'modifierFlags', 'isFirstResponder','sendActionsForControlEvents:', 'userInterfaceIdiom', 'presentedViewController','UIDevice'):
     assert selector.encode() in b,selector
+# Check real selector names in the Mach-O. Substring matching fails here
+# because the setter and the getter use different Objective-C names.
+cursor=32
+selectors=set()
+for _ in range(struct.unpack_from('<I',b,16)[0]):
+    command,size=struct.unpack_from('<II',b,cursor)
+    if command==0x19:  # LC_SEGMENT_64
+        for j in range(struct.unpack_from('<I',b,cursor+64)[0]):
+            section=cursor+72+80*j
+            if b[section:section+16].rstrip(b'\0')==b'__objc_methname':
+                length,offset=struct.unpack_from('<QI',b,section+40)
+                selectors.update(b[offset:offset+length].split(b'\0'))
+    cursor+=size
+for suffix in ('Hidden','Enabled','UserInteractionEnabled','Dragging','Decelerating','On'):
+    getter=('is'+suffix).encode()
+    wrong=(suffix[0].lower()+suffix[1:]).encode()
+    assert getter in selectors and wrong not in selectors,(getter,wrong)
+assert b'setHidden:' in selectors
+print('Packaged UIKit getters verified, including isHidden for iPad shortcut routing.')
 keyinput=Path('PadInput.h').read_text()
 assert 'case StudyChoose:pickAnswer(i,key-StudyOne' in keyinput
+assert 'if(!playableQuiz(data))' in ui and 'playableQuiz(db[@"quiz"])' in ui
+assert 'indexSets();attach();' in ui and 'if(!deck||Int(progress[@"end"])' in ui
+assert 'if(EQ(page,@"play"))paintQuizStar();' in ui
+assert '[target isHidden]' in keyinput and '[cursor isHidden]' in keyinput
+assert '[view isKindOfClass:[VButton class]]' in keyinput and 'view.window!=root.window' in keyinput
+assert 'case StudyPronounce:triggerStudyButton(root,QSoundTag)' in keyinput
 assert 'case StudyFavorite:triggerStudyButton(root,QFavoriteTag)' in keyinput
 assert 'triggerStudyButton(entry,991)' in keyinput and 'triggerStudyButton(scroll,991)' in keyinput
 assert all(test in keyinput for test in ('!searchOpen','!moving','!app.presentedViewController','!navigation.transitionCoordinator','!systemActive','expired()', 'case StudyConfirm:submit()'))
@@ -278,7 +305,7 @@ assert 'if(!EQ(page,@"type")&&!padPref(PrefType))return;' in prefs and 'importRo
 assert 'refreshPadAccount();' in main and 'if(!padPref(PrefSync)||scroll.tag!=PrefPanel)return;' in prefs
 assert 'prefIndex=i;selection();preferenceSelection();drawPreferencePane(YES);' in prefs
 assert 'if(sender.tag==4&&importing())' in main and imports.count('!importing()')==2
-assert b'Vocab 1.4.2' in b and '교재 위치'.encode('utf-16-le') in b
+assert b'Vocab 1.4.3' in b and '교재 위치'.encode('utf-16-le') in b
 routes={(key,r[1],r[0]) for key,values in data['lists'].items() for r in values}
 total=0
 groups=0

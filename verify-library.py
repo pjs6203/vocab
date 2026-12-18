@@ -5,7 +5,7 @@ os.chdir(Path(__file__).resolve().parent)
 from migration import read_archive,digest,packed
 path=sys.argv[1]
 source=read_archive(path)
-with zipfile.ZipFile('dist/Vocab-LC-1.4.2.ipa') as z:
+with zipfile.ZipFile('dist/Vocab-LC-1.4.3.ipa') as z:
     prefix='Payload/Vocab.app/'
     pack=json.loads(z.read(prefix+'QuizletCards.json'))
     catalog=json.loads(z.read(prefix+'catalog.json'))

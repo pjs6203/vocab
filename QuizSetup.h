@@ -72,7 +72,8 @@ static void resumeRow(void){
         if(n)area(scroll,box(16,y+h-7,(usable-32)*n/hi(1,total()),2),accent,1);
     }
     button(scroll,@"",box(0,y,usable,h),ink,nil,16,^{
-        openQuiz=NO;filter=0;gridStart=0;push(done?@"results":@"play");
+        // The timer may have ended since this row was created.
+        openQuiz=NO;filter=0;gridStart=0;push(Int(progress[@"end"])?@"results":@"play");
     }).accessibilityLabel=F(@"%@, %@",title,value);
     y+=h;gapGroup();
 }

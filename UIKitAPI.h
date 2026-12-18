@@ -298,7 +298,10 @@ extern void CGContextRelease(CGContextRef);
 @property CGRect frame,bounds;
 @property(readonly) UIEdgeInsets safeAreaInsets;
 @property(strong) UIColor *backgroundColor,*tintColor;
-@property BOOL userInteractionEnabled,hidden,clipsToBounds;
+// Match UIKit's Objective-C selectors, including in builds without SDK headers.
+@property(getter=isHidden) BOOL hidden;
+@property(getter=isUserInteractionEnabled) BOOL userInteractionEnabled;
+@property BOOL clipsToBounds;
 @property(getter=isOpaque) BOOL opaque;
 @property CGFloat alpha;
 @property NSInteger tag;

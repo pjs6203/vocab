@@ -182,7 +182,7 @@ static void commitSets(Map plan){
     Dict next=[db mutableCopy];next[@"stars"]=merged;next[@"pending"]=queue;next[@"imports"]=plan[@"sets"];
     NSData *payload=encode(next);
     if(!payload||![payload writeToFile:path atomically:YES]){message(@"저장 공간을 확인하십시오. 기존 기록은 유지됩니다.");return;}
-    db=next;attach();indexSets();changed=YES;writeOK=YES;
+    db=next;indexSets();attach();changed=YES;writeOK=YES;
     quizDirty=YES;quizContext=nil;previousStars=nil;
     Str key=plan[@"preview"][0][@"key"];
     clearImport();gotoReader(@"main",key,@"",@"");[app syncNow];

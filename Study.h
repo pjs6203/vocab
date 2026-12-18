@@ -47,8 +47,32 @@ static BOOL visibleRelation(Arr d,long field){
     Str key=field==5?@"synonyms":field==6?@"confusables":@"topics";
     return showRelation(field,On(opt[key]),Count(d[5]),Count(d[6]),Count(d[7]));
 }
+#import "QuizBounds.h"
+// Check once on restore/import, not by walking the entire deck with each key.
+static BOOL playableQuiz(Map saved){
+    if(![saved isKindOfClass:[NSDictionary class]])return NO;
+    Map d=saved[@"deck"],p=saved[@"progress"];
+    if(![d isKindOfClass:[NSDictionary class]]||![p isKindOfClass:[NSDictionary class]]||
+       ![d[@"config"] isKindOfClass:[NSDictionary class]])return NO;
+    Arr qs=d[@"questions"],answers=p[@"answers"];
+    if(![qs isKindOfClass:[NSArray class]]||![answers isKindOfClass:[NSArray class]]||
+       ![p[@"index"] isKindOfClass:[NSNumber class]]||
+       !validQuizPosition(Int(p[@"index"]),Count(qs),Count(answers)))return NO;
+    if(d[@"id"]&&p[@"id"]&&!EQ(d[@"id"],p[@"id"]))return NO;
+    for(long i=0;i<Count(qs);i++){
+        Map q=qs[i];
+        if(![q isKindOfClass:[NSDictionary class]]||![q[@"words"] isKindOfClass:[NSArray class]]||
+           ![q[@"correct"] isKindOfClass:[NSNumber class]]||![answers[i] isKindOfClass:[NSNumber class]]||
+           !validQuizChoices(Count(q[@"words"]),Int(q[@"correct"]),Int(answers[i])))return NO;
+        for(Str w in q[@"words"])if(![w isKindOfClass:[NSString class]]||!W[w])return NO;
+    }
+    return YES;
+}
 static void attach(void){
-    opt=db[@"opt"];normalizeRelations();cfg=db[@"config"];quiz=db[@"quiz"];deck=quiz[@"deck"];progress=quiz[@"progress"];
+    opt=db[@"opt"];normalizeRelations();cfg=db[@"config"];
+    // Keep an unsupported saved game intact on disk and out of the sync queue.
+    quiz=playableQuiz(db[@"quiz"])?db[@"quiz"]:nil;
+    deck=quiz[@"deck"];progress=quiz[@"progress"];
     stars=db[@"stars"];stamps=db[@"stamps"];pending=db[@"pending"];sent=db[@"sent"];
 }
 static Map defaults(void){
@@ -80,7 +104,7 @@ static void loadData(void){
     if(!db[@"config"])db[@"config"]=initial();
     if(!db[@"stars"])db[@"stars"]=ListNew();
     for(Str k in @[@"pending",@"stamps",@"sent"])if(!db[k])db[k]=DictNew();
-    attach();indexSets();
+    indexSets();attach();
     if(!On(db[@"restore101"])){
         if(!On(db[@"hadCloudStars"])&&(!stars.count||pending.count))restoreSnapshot();
         db[@"restore101"]=@YES;save();

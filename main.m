@@ -357,6 +357,7 @@ static double card(UIView *p,Arr row,BOOL full,NSMutableSet *visibleWords){
     return t;
 }
 #import "WordDetail.h"
+static void paintQuizStar(void);
 static void refreshAccountUI(void);
 #import "Mobile.h"
 #import "SystemLogin.h"
@@ -381,7 +382,8 @@ static void refreshAccountUI(void){
         double offset=scroll.contentOffset.y;
         endGroup();clear(scroll);y=10;syncRows();
         scroll.contentOffset=CGPointMake(0,mn(mx(0,offset),mx(0,scroll.contentSize.height-scroll.bounds.size.height)));
-    }else if(EQ(page,@"detail")||EQ(page,@"results"))updateVisibleStars(scroll);
+    }else if(EQ(page,@"play"))paintQuizStar();
+    else if(EQ(page,@"detail")||EQ(page,@"results"))updateVisibleStars(scroll);
 }
 static void syncRows(void){
     if(syncConfigured()){
@@ -536,6 +538,8 @@ static void showPicker(void){
 }
 static BOOL expired(void){return Int(deck[@"deadline"])&&Int(deck[@"deadline"])<=now();}
 static void doneQuiz(void){
+    // The timer can finish a test while the submit alert is visible.
+    if(!deck||Int(progress[@"end"])||(!EQ(page,@"play")&&!EQ(page,@"grid")))return;
     if(EQ(page,@"grid"))back();
     progress[@"end"]=expired()?deck[@"deadline"]:@(now());quiz[@"setup"]=@NO;touch(@"quiz");
     page=@"results";filter=0;gridStart=0;dissolve(root,.2,^{render();});
@@ -545,7 +549,8 @@ static void submit(void){
     confirm(@"퀴즈를 제출하시겠습니까?",missing?F(@"미응답 %ld문항은 오답으로 처리됩니다.",missing):@"제출 후에는 답을 변경할 수 없습니다.",@"제출",^{doneQuiz();});
 }
 static void jump(long i){
-    if(i<0||i>=total())return;
+    if(!EQ(page,@"play")||Int(progress[@"end"])||i<0||i>=total())return;
+    if(expired()){doneQuiz();return;}
     double direction=i<current()?-1:1;
     progress[@"index"]=@(i);openQuiz=NO;touch(@"quiz");render();
     if(!UIAccessibilityIsReduceMotionEnabled()){
@@ -627,9 +632,7 @@ static void applyRemote(void){
             Map item=incoming[k];if(!item||Int(item[@"stamp"])<=Int(stamps[k]))continue;
             Map data=item[@"value"];
             if(EQ(k,@"quiz")){
-                BOOL valid=YES;
-                for(Map q in data[@"deck"][@"questions"])for(Str w in q[@"words"])if(!W[w])valid=NO;
-                if(!valid){message(@"단어장 버전이 일치하지 않습니다.");continue;}
+                if(!playableQuiz(data)){message(@"퀴즈 기록과 단어장을 확인하십시오.");continue;}
                 db[@"config"]=[data[@"deck"][@"config"] mutableCopy];
             }else if(EQ(k,@"place")&&!W[data[@"term"]])continue;
             db[k]=data;stamps[k]=sent[k]=item[@"stamp"];

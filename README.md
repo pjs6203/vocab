@@ -1,4 +1,4 @@
-# Vocab 1.4.2
+# Vocab 1.4.3
 
 iPhone · iPad　|　iOS 16 이상　|　Objective-C · UIKit
 

@@ -45,7 +45,7 @@ exports:
     symbols: [ {', '.join(symbols)} ]
 ...
 """)
-    run([z,'cc','-target','aarch64-ios.16.0','-O2','-fobjc-arc','-fblocks','-Werror=objc-method-access','-fno-stack-protector','-c','main.m','-o',tmp/'main.o'],check=True)
+    run([z,'cc','-target','aarch64-ios.16.0','-O2','-g0','-fobjc-arc','-fblocks','-Werror=objc-method-access','-fno-stack-protector','-c','main.m','-o',tmp/'main.o'],check=True)
     run([ld,'-arch','arm64','-platform_version','ios','16.0','16.0','-adhoc_codesign','-headerpad','0x1000','-L'+str(tmp),tmp/'main.o']+['-l'+k for k in libs]+['-o',out],check=True)
 if __name__=='__main__':
     run([sys.executable,'prepare.py'],check=True)
@@ -73,10 +73,10 @@ if __name__=='__main__':
         icon=Image.open('Assets/Icon.png').convert('RGB')
         for key,sz in [('Icon',180),('AppIcon60x60@2x',120),('AppIcon60x60@3x',180),('AppIcon76x76@2x~ipad',152),('AppIcon83.5x83.5@2x~ipad',167)]:
             icon.resize((sz,sz),Image.Resampling.LANCZOS).save(app/(key+'.png'))
-        info=dict(CFBundleIdentifier='app.vocab.transfer.native',CFBundleDisplayName='Vocab',CFBundleExecutable=name,CFBundleName=name,CFBundlePackageType='APPL',CFBundleDevelopmentRegion='ko',CFBundleVersion='18',CFBundleShortVersionString='1.4.2',CFBundleInfoDictionaryVersion='6.0',CFBundleSupportedPlatforms=['iPhoneOS'],MinimumOSVersion='16.0',UIDeviceFamily=[1,2],UIRequiredDeviceCapabilities=['arm64'],LSRequiresIPhoneOS=True,UILaunchScreen={},UIUserInterfaceStyle='Dark',UIStatusBarStyle='UIStatusBarStyleLightContent',UIAppFonts=['PretendardVariable.ttf','Pretendard-Bold.otf'],CADisableMinimumFrameDurationOnPhone=True,UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],CFBundleIconFiles=['Icon.png','AppIcon60x60'],CFBundleIcons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon60x60']}})
+        info=dict(CFBundleIdentifier='app.vocab.transfer.native',CFBundleDisplayName='Vocab',CFBundleExecutable=name,CFBundleName=name,CFBundlePackageType='APPL',CFBundleDevelopmentRegion='ko',CFBundleVersion='19',CFBundleShortVersionString='1.4.3',CFBundleInfoDictionaryVersion='6.0',CFBundleSupportedPlatforms=['iPhoneOS'],MinimumOSVersion='16.0',UIDeviceFamily=[1,2],UIRequiredDeviceCapabilities=['arm64'],LSRequiresIPhoneOS=True,UILaunchScreen={},UIUserInterfaceStyle='Dark',UIStatusBarStyle='UIStatusBarStyleLightContent',UIAppFonts=['PretendardVariable.ttf','Pretendard-Bold.otf'],CADisableMinimumFrameDurationOnPhone=True,UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],CFBundleIconFiles=['Icon.png','AppIcon60x60'],CFBundleIcons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon60x60']}})
         info['CFBundleIcons~ipad']={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon76x76','AppIcon83.5x83.5']}}
         info['UISupportedInterfaceOrientations~ipad']=['UIInterfaceOrientation'+x for x in ['Portrait','LandscapeLeft','LandscapeRight','PortraitUpsideDown']]
         (app/'Info.plist').write_bytes(plistlib.dumps(info))
         (base/'dist').mkdir(exist_ok=True)
-        with zipfile.ZipFile(base/'dist'/'Vocab-LC-1.4.2.ipa','w',zipfile.ZIP_DEFLATED) as f:
+        with zipfile.ZipFile(base/'dist'/'Vocab-LC-1.4.3.ipa','w',zipfile.ZIP_DEFLATED) as f:
             for x in sorted(app.iterdir()):f.write(x,x.relative_to(tmp))

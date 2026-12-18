@@ -9,7 +9,18 @@ static Str quizNextTitle(long i){
     if(i==total()-1)return @"제출";
     return answer(i)<0?@"건너뛰기":@"다음";
 }
+// Check the current screen and both bounds before subscripting arrays.
+static BOOL liveQuestion(long i){
+    return EQ(page,@"play")&&deck&&!Int(progress[@"end"])&&i==current()&&
+        validQuizPosition(i,total(),Count(progress[@"answers"]));
+}
+static BOOL acceptQuizInput(long i){
+    if(moving||!liveQuestion(i))return NO;
+    if(expired()){doneQuiz();return NO;}
+    return YES;
+}
 static void paintQuizStar(void){
+    if(!liveQuestion(current()))return;
     VButton *b=(VButton*)[root viewWithTag:QFavoriteTag];
     Str w=target(question(current()));
     styleFavorite(b,w);
@@ -22,14 +33,19 @@ static void paintQuizStar(void){
 }
 static void quizFooter(QuizLayout l,long i){
     double h=l.buttonHeight,left=surface.answersX;
-    VButton *prev=button(root,@"이전",box(left,l.footerY,l.sideWidth,h),ink,tile,16,^{jump(i-1);});
+    VButton *prev=button(root,@"이전",box(left,l.footerY,l.sideWidth,h),ink,tile,16,^{
+        if(acceptQuizInput(i))jump(i-1);
+    });
     prev.enabled=i>0;prev.alpha=i?1:.36;prev.layer.cornerRadius=h*.5;
     VButton *favorite=button(root,@"",box(left+l.starX,l.footerY,h,h),ink,tile,16,^{
-        if(!EQ(page,@"play")||current()!=i)return;
-        star(target(question(i)));selection();paintQuizStar();if(builtIn(target(question(i))))[app syncNow];
+        if(!acceptQuizInput(i))return;
+        Str term=target(question(i));
+        star(term);selection();paintQuizStar();
+        if(builtIn(term))[app syncNow];
     });
     favorite.tag=QFavoriteTag;favorite.layer.cornerRadius=h*.5;paintQuizStar();
     VButton *next=button(root,quizNextTitle(i),box(left+l.nextX,l.footerY,l.sideWidth,h),bg,accent,17,^{
+        if(!acceptQuizInput(i))return;
         if(i==total()-1){
             if(On(deck[@"config"][@"instant"])&&!Has(progress[@"answers"],@(-1)))doneQuiz();
             else submit();
@@ -136,7 +152,7 @@ static void paintChoices(long i,BOOL vis){
 }
 static BOOL quizRevealed(void){return !On(opt[@"quizMask"])||openQuiz;}
 static void flipQuizMask(long i){
-    if(!EQ(page,@"play")||current()!=i||!On(opt[@"quizMask"])||moving)return;
+    if(!On(opt[@"quizMask"])||!acceptQuizInput(i))return;
     openQuiz=!openQuiz;
     BOOL open=quizRevealed();
     VButton *eye=(VButton*)[root viewWithTag:QEyeTag];
@@ -148,8 +164,7 @@ static void flipQuizMask(long i){
     paintChoices(i,open);
 }
 static void pickAnswer(long i,long k,Action flip){
-    if(!EQ(page,@"play")||current()!=i||moving)return;
-    if(expired()){doneQuiz();return;}
+    if(k<0||k>=4||!acceptQuizInput(i))return;
     if(!quizRevealed()){flip();return;}
     BOOL instant=On(deck[@"config"][@"instant"]);
     if(showAnswer(instant,answer(i))){if(On(opt[@"quizMask"]))flip();return;}
@@ -183,14 +198,14 @@ static void mountQuizHeader(long i,BOOL mask,BOOL vis,Action flip){
     // Reverse and cloze questions must not give away the answer. Reserve
     // the slot from the start and reveal it only when the word is shown.
     VButton *voice=headerIcon(@"speaker.wave.2",@"발음 듣기",h.voiceX,ink,^{
-        if(!EQ(page,@"play")||current()!=i||moving)return;
+        if(!acceptQuizInput(i))return;
         Map q=question(i),config=deck[@"config"];
         if(canPronounce(EQ(q[@"type"],@"meaning"),showAnswer(On(config[@"instant"]),answer(i))))
             speak(face(quizSet(config),target(q)));
     });
     voice.tag=QSoundTag;voice.hidden=YES;
     if(mask)headerIcon(vis?@"eye.slash":@"eye",vis?@"보기와 예문 가리기":@"보기와 예문 표시",h.eyeX,accent,flip).tag=QEyeTag;
-    headerIcon(@"square.grid.2x2",@"문항 목록",h.gridX,ink,^{gridStart=(current()/40)*40;push(@"grid");});
+    headerIcon(@"square.grid.2x2",@"문항 목록",h.gridX,ink,^{if(acceptQuizInput(i)){gridStart=(i/40)*40;push(@"grid");}});
 }
 // One short key guide on tablet. Do not hint at speech for a question
 // whose target is not yet known. Short windows keep the space for content.
