@@ -1,0 +1,27 @@
+# Local dictionaries, exported sets, study state and generated files
+*.json
+*.jsonl
+*.csv
+*.tsv
+*.xlsx
+*.txt
+!Assets/Pretendard-LICENSE.txt
+*.zip
+*.tar*
+*.ipa
+*.app/
+*.mobileprovision
+*.p12
+*.pem
+*.key
+.env*
+private/
+dist/
+build/
+__pycache__/
+*.py[cod]
+*.o
+*.dSYM/
+.DS_Store
+*.log
+.venv/
