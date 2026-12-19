@@ -93,6 +93,7 @@ __attribute__((objc_root_class)) @interface NSObject {Class isa;}
 - (instancetype)initWithBytes:(const void*)b length:(NSUInteger)n encoding:(NSUInteger)e;
 @property(readonly) NSString *stringByDeletingPathExtension;
 - (BOOL)isEqualToString:(NSString*)s;
+- (unsigned short)characterAtIndex:(NSUInteger)index;
 - (NSString*)substringFromIndex:(NSUInteger)start;
 - (NSString*)substringToIndex:(NSUInteger)end;
 - (BOOL)hasPrefix:(NSString*)s;

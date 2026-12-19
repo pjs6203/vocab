@@ -12,6 +12,7 @@ ld=os.environ.get('LD64','ld64.lld')
 libs={
 'System':('/usr/lib/libSystem.B.dylib','dyld_stub_binder ___stack_chk_guard ___stack_chk_fail _arc4random_uniform _memcpy _memmove _memset _bzero __Block_object_assign __Block_object_dispose __NSConcreteGlobalBlock __NSConcreteStackBlock _fmax _fmin _ceil _exp'),
 'objc':('/usr/lib/libobjc.A.dylib','__objc_empty_cache _objc_alloc _objc_alloc_init _objc_autoreleasePoolPop _objc_autoreleasePoolPush _objc_autoreleaseReturnValue _objc_enumerationMutation _objc_msgSend _objc_msgSendSuper2 _objc_release _objc_retain _objc_retainAutoreleaseReturnValue _objc_retainAutoreleasedReturnValue _objc_retainBlock _objc_setProperty_nonatomic_copy _objc_storeStrong _objc_unsafeClaimAutoreleasedReturnValue _objc_retainAutorelease _objc_opt_class'),
+'Security':(None,'_SecItemAdd _SecItemUpdate _SecItemCopyMatching _SecItemDelete _kSecClass _kSecClassGenericPassword _kSecAttrService _kSecAttrAccount _kSecAttrAccessible _kSecAttrAccessibleWhenUnlockedThisDeviceOnly _kSecValueData _kSecReturnData'),
 'CoreGraphics':(None,'_CGColorSpaceCreateDeviceRGB _CGColorSpaceRelease _CGBitmapContextCreate _CGBitmapContextGetData _CGBitmapContextCreateImage _CGImageRelease _CGContextClearRect _CGContextTranslateCTM _CGContextScaleCTM _CGContextFlush _CGContextRelease'),
 'CoreFoundation':(None,'___CFConstantStringClassReference'),
 'QuartzCore':(None,''),
@@ -23,9 +24,9 @@ libs={
 'AuthenticationServices':(None,''),
 'z':('/usr/lib/libz.1.dylib','_compress2 _uncompress _compressBound')
 }
-classes={'CoreGraphics':'','QuartzCore':'CADisplayLink','UniformTypeIdentifiers':'UTType','UIKit':'UIDevice UIDocumentPickerViewController UIMenu UIPanGestureRecognizer UINavigationController UISelectionFeedbackGenerator UIAction UISwitch UIStepper UISegmentedControl UIImageView UIAlertAction UIAlertController UIBlurEffect UIButton UIColor UIFont UIImage UILabel UIPasteboard UIScreen UIScrollView UITableView UITableViewCell UITextField UIView UIViewController UIVisualEffectView UIWindow',
+classes={'Security':'','CoreGraphics':'','QuartzCore':'CADisplayLink','UniformTypeIdentifiers':'UTType','UIKit':'UIDevice UIDocumentPickerViewController UIMenu UIPanGestureRecognizer UINavigationController UISelectionFeedbackGenerator UIAction UISwitch UIStepper UISegmentedControl UIImageView UIAlertAction UIAlertController UIBlurEffect UIButton UIColor UIFont UIImage UILabel UIPasteboard UIScreen UIScrollView UITableView UITableViewCell UITextField UIView UIViewController UIVisualEffectView UIWindow',
 'AuthenticationServices':'ASWebAuthenticationSession',
-'Foundation':'NSRunLoop NSMutableData NSOperationQueue NSArray NSBundle NSCharacterSet NSData NSDate NSDictionary NSIndexPath NSJSONSerialization NSMutableArray NSMutableDictionary NSMutableSet NSNumber NSObject NSSet NSString NSTimer NSURL NSURLRequest NSMutableURLRequest NSUUID',
+'Foundation':'NSURLSession NSURLSessionConfiguration NSRunLoop NSMutableData NSOperationQueue NSArray NSBundle NSCharacterSet NSData NSDate NSDictionary NSIndexPath NSJSONSerialization NSMutableArray NSMutableDictionary NSMutableSet NSNumber NSObject NSSet NSString NSTimer NSURL NSURLRequest NSMutableURLRequest NSUUID',
 'WebKit':'WKWebView WKWebViewConfiguration',
 'AVFoundation':'AVSpeechSynthesisVoice AVSpeechSynthesizer AVSpeechUtterance'}
 def build(out,tmp):
@@ -73,10 +74,10 @@ if __name__=='__main__':
         icon=Image.open('Assets/Icon.png').convert('RGB')
         for key,sz in [('Icon',180),('AppIcon60x60@2x',120),('AppIcon60x60@3x',180),('AppIcon76x76@2x~ipad',152),('AppIcon83.5x83.5@2x~ipad',167)]:
             icon.resize((sz,sz),Image.Resampling.LANCZOS).save(app/(key+'.png'))
-        info=dict(CFBundleIdentifier='app.vocab.transfer.native',CFBundleDisplayName='Vocab',CFBundleExecutable=name,CFBundleName=name,CFBundlePackageType='APPL',CFBundleDevelopmentRegion='ko',CFBundleVersion='19',CFBundleShortVersionString='1.4.3',CFBundleInfoDictionaryVersion='6.0',CFBundleSupportedPlatforms=['iPhoneOS'],MinimumOSVersion='16.0',UIDeviceFamily=[1,2],UIRequiredDeviceCapabilities=['arm64'],LSRequiresIPhoneOS=True,UILaunchScreen={},UIUserInterfaceStyle='Dark',UIStatusBarStyle='UIStatusBarStyleLightContent',UIAppFonts=['PretendardVariable.ttf','Pretendard-Bold.otf'],CADisableMinimumFrameDurationOnPhone=True,UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],CFBundleIconFiles=['Icon.png','AppIcon60x60'],CFBundleIcons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon60x60']}})
+        info=dict(CFBundleIdentifier='app.vocab.transfer.native',CFBundleDisplayName='Vocab',CFBundleExecutable=name,CFBundleName=name,CFBundlePackageType='APPL',CFBundleDevelopmentRegion='ko',CFBundleVersion='20',CFBundleShortVersionString='1.5.0',CFBundleInfoDictionaryVersion='6.0',CFBundleSupportedPlatforms=['iPhoneOS'],MinimumOSVersion='16.0',UIDeviceFamily=[1,2],UIRequiredDeviceCapabilities=['arm64'],LSRequiresIPhoneOS=True,UILaunchScreen={},UIUserInterfaceStyle='Dark',UIStatusBarStyle='UIStatusBarStyleLightContent',UIAppFonts=['PretendardVariable.ttf','Pretendard-Bold.otf'],CADisableMinimumFrameDurationOnPhone=True,UISupportedInterfaceOrientations=['UIInterfaceOrientationPortrait'],CFBundleIconFiles=['Icon.png','AppIcon60x60'],CFBundleIcons={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon60x60']}})
         info['CFBundleIcons~ipad']={'CFBundlePrimaryIcon':{'CFBundleIconFiles':['Icon','AppIcon76x76','AppIcon83.5x83.5']}}
         info['UISupportedInterfaceOrientations~ipad']=['UIInterfaceOrientation'+x for x in ['Portrait','LandscapeLeft','LandscapeRight','PortraitUpsideDown']]
         (app/'Info.plist').write_bytes(plistlib.dumps(info))
         (base/'dist').mkdir(exist_ok=True)
-        with zipfile.ZipFile(base/'dist'/'Vocab-LC-1.4.3.ipa','w',zipfile.ZIP_DEFLATED) as f:
+        with zipfile.ZipFile(base/'dist'/'Vocab-LC-1.5.0.ipa','w',zipfile.ZIP_DEFLATED) as f:
             for x in sorted(app.iterdir()):f.write(x,x.relative_to(tmp))

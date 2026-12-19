@@ -55,26 +55,10 @@ static void sendRequest(BOOL initial){
     if(!auth||busy)return;
     lastPush=now();serial++;busy=YES;
     setStatus(initial?@"사이트 연결 중":@"동기화 중",NO);
-    Dict updates=DictNew();List events=ListNew();
-    if(!initial){
-        for(Str w in pending){
-            [events addObject:@{@"term":w,@"on":pending[w]}];if(events.count==24)break;
-        }
-        for(Str k in @[@"place",@"opt",@"quiz"])
-            if(canUpload(k))updates[k]=@{@"stamp":stamps[k],@"value":db[k]};
-    }
-    sentEvents=[events copy];sentUpdates=[updates copy];
-    BOOL upload=events.count||updates.count;
-    Str address=(initial||upload)?endpoint:F(@"%@?quiz=%ld&opt=%ld&place=%ld",endpoint,Int(stamps[@"quiz"]),Int(stamps[@"opt"]),Int(stamps[@"place"]));
-    NSMutableURLRequest *r=[NSMutableURLRequest requestWithURL:[NSURL URLWithString:address]];
+    sentEvents=ListNew();sentUpdates=DictNew();
+    NSMutableURLRequest *r=[NSMutableURLRequest requestWithURL:[NSURL URLWithString:endpoint]];
     r.cachePolicy=1;r.timeoutInterval=30;
     [r setValue:@"text/html" forHTTPHeaderField:@"Accept"];
-    if(upload){
-        r.HTTPMethod=@"POST";
-        [r setValue:@"application/json" forHTTPHeaderField:@"Content-Type"];
-        [r setValue:@"mobile-sync" forHTTPHeaderField:@"X-Vocab-Action"];
-        r.HTTPBody=encode(@{@"events":events,@"study":@{@"updates":updates,@"known":stamps}});
-    }
     [auth loadRequest:r];
 }
 static void startLink(BOOL show){
@@ -86,80 +70,17 @@ static void startLink(BOOL show){
     if(show)push(@"login");else mountSession();
     sendRequest(YES);
 }
-static void syncNow(void){
-    if(!syncConfigured())return;
-    if(busy||loginRequired||!On(db[@"link"])||EQ(page,@"login"))return;
-    if(!connected||!trustedPage(auth.URL)){startLink(NO);return;}
-    sendRequest(NO);
-}
 static BOOL validMobileData(Map body){
     return [body isKindOfClass:[NSDictionary class]]&&EQ(body[@"v"],@2)&&
         [body[@"stars"] isKindOfClass:[NSArray class]]&&[body[@"ack"] isKindOfClass:[NSArray class]];
 }
+static void archiveSites(Map result);
 static void receive(Map result,BOOL system){
-    // Commit confirmed star changes first. Study state has its own independent success flag.
-    if(!EQ(sentEvents,result[@"ack"])){
-        syncFailure(@"즐겨찾기 전송 미확인 · 기기 기록 유지",NO);
-        if(EQ(page,@"login"))back();
-        return;
-    }
-    BOOL expectedEmpty=NO;
-    for(Map ack in result[@"ack"]){
-        Str w=ack[@"term"];
-        if(w&&pending[w]&&EQ(pending[w],ack[@"on"])){
-            if(!On(ack[@"on"]))expectedEmpty=YES;
-            [pending removeObjectForKey:w];
-        }
-    }
-    List merged=ListNew();NSMutableSet *got=[NSMutableSet new];
-    long remoteBefore=0;
-    for(Str w in stars){
-        if(builtIn(w))remoteBefore++;
-        if(!builtIn(w)||On(pending[w])){Add(merged,w);[got addObject:w];}
-    }
-    long keptLocal=Count(stars)-remoteBefore;
-    for(Str w in result[@"stars"])if([w isKindOfClass:[NSString class]]&&builtIn(w)&&!pending[w]&&!Has(got,w)){
-        Add(merged,w);[got addObject:w];
-    }
-    BOOL suspicious=remoteBefore&&Count(merged)==keptLocal&&!expectedEmpty;
-    BOOL starChange=!suspicious&&!EQ(merged,stars);
-    if(!suspicious){db[@"stars"]=stars=merged;db[@"hadCloudStars"]=@YES;}
-    if(system){db[@"systemUsed"]=@YES;}
-    else {db[@"link"]=@YES;connected=YES;loginRequired=NO;}
-    busy=NO;lastPush=now();save();
-    Map study=result[@"study"];
-    BOOL stateOK=[study isKindOfClass:[NSDictionary class]]&&On(study[@"ok"]);
-    BOOL showNew=NO;
-    if(stateOK){
-        Dict newer=DictNew();
-        for(Str k in @[@"opt",@"place",@"quiz"]){
-            Map u=study[@"changes"][k];
-            if(Int(u[@"stamp"])>Int(stamps[k]))newer[k]=u;
-            long stamp=Int(study[@"versions"][k]);
-            if(stamps[k]&&stamp>=Int(stamps[k]))sent[k]=stamps[k];
-            if(sentUpdates[k]&&stamp<Int(sentUpdates[k][@"stamp"]))stateOK=NO;
-        }
-        showNew=newer.count&&!incoming.count;incoming=newer;save();
-    }
-    sentUpdates=nil;sentEvents=nil;
-    BOOL dirty=NO;
-    for(Str k in @[@"place",@"opt",@"quiz"])if(canUpload(k))dirty=YES;
-    changed=pending.count||(stateOK&&dirty);
-    if(!writeOK)setStatus(@"기기 저장 실패 · 여유 공간 확인",YES);
-    else if(suspicious)setStatus(@"서버 목록 없음 · 기기 기록 유지",YES);
-    else if(!stateOK)setStatus(F(@"즐겨찾기 %ld개 반영 · 학습 기록 재시도",Count(stars)),YES);
-    else if(changed&&system)setStatus(@"미전송 변경 사항 · 동기화 필요",YES);
-    else if(changed)setStatus(F(@"즐겨찾기 %ld개 · 변경사항 전송 중",Count(stars)),NO);
-    else setStatus(F(@"즐겨찾기 %ld개 · %@",Count(stars),incoming.count?@"새 학습 기록 도착":@"동기화 완료"),NO);
+    (void)system;
+    if(!validMobileData(result)||Count(result[@"ack"])){syncFailure(@"Sites 응답 확인 필요",NO);return;}
+    discardSession();
+    archiveSites(result);
     if(EQ(page,@"login"))back();
-    else if(EQ(page,@"sync")||EQ(page,@"settings"))refreshAccountUI();
-    else if(starChange&&(EQ(page,@"detail")||EQ(page,@"results")||EQ(page,@"play")))refreshAccountUI();
-    else if(atHome()){
-        if(starChange)refreshBookmarks();
-        badgeUpdate();
-    }
-    if(showNew&&EQ(page,@"read"))message(@"새 학습 기록 도착 · 설정에서 가져오기");
-    if(changed&&stateOK&&!system)[app syncNow];
 }
 // A private Sites login gate can have exactly the same URL as the data document.
 // Keep the top-level WKWebView interactive until there is an actual response.

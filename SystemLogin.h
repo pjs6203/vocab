@@ -119,22 +119,7 @@ static void systemSync(void){
     if(busy||systemActive||moving){message(@"연결이 완료된 후 다시 시도하십시오.");return;}
     Str identifier=[[[NSUUID UUID].UUIDString lowercaseString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
     Str nonce=[NSUUID UUID].UUIDString;
-    if(!On(db[@"systemUsed"])){
-        confirm(F(@"연결 번호 %@",[identifier substringToIndex:6].uppercaseString),@"로그인 창의 번호가 일치하면 ‘확인하고 가져오기’를 선택하십시오. 처음 연결할 때는 사이트의 기록만 가져옵니다.",@"계속",^{
-            beginSystem(identifier,nonce,ListNew(),DictNew(),nil,NO);
-        });
-        return;
-    }
-    List events=ListNew();Dict updates=DictNew();
-    for(Str term in pending){Add(events,(@{@"term":term,@"on":pending[term]}));if(events.count==32)break;}
-    for(Str k in @[@"place",@"opt",@"quiz"])
-        if(canUpload(k))updates[k]=@{@"stamp":stamps[k],@"value":db[k]};
-    Str packet=encodeTransfer(@{@"id":identifier,@"time":@(now()),@"nonce":nonce,@"events":events,@"study":@{@"known":stamps,@"updates":updates}});
-    if(!packet){message(@"학습 기록의 크기를 확인하십시오.");return;}
-    BOOL large=packet.length>48000;
-    Str msg=@"로그인 창의 번호가 일치하는지 확인하십시오. 즐겨찾기와 최근 학습 기록이 동기화됩니다.";
-    if(large)msg=[msg stringByAppendingString:@" 학습 기록을 복사하면 기존 클립보드 내용이 대체됩니다. 이 기기에서만 붙여넣으십시오."];
-    confirm(F(@"연결 번호 %@",[identifier substringToIndex:6].uppercaseString),msg,large?@"복사하고 계속":@"계속",^{
-        beginSystem(identifier,nonce,events,updates,packet,large);
+    confirm(F(@"연결 번호 %@",[identifier substringToIndex:6].uppercaseString),@"Sites의 기존 기록을 읽어 별도 클라우드 백업으로 보관합니다.",@"계속",^{
+        beginSystem(identifier,nonce,ListNew(),DictNew(),nil,NO);
     });
 }

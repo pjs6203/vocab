@@ -3,13 +3,13 @@ from pathlib import Path
 import plistlib,struct,json,hashlib,zipfile,os,sys,subprocess,re
 from prepare import make
 os.chdir(Path(__file__).resolve().parent)
-file=Path('dist/Vocab-LC-1.4.3.ipa')
+file=Path('dist/Vocab-LC-1.5.0.ipa')
 with zipfile.ZipFile(file) as z:
     assert not z.testzip()
     prefix='Payload/Vocab.app/'
     p=plistlib.loads(z.read(prefix+'Info.plist'))
     assert p['CFBundleIdentifier']=='app.vocab.transfer.native'
-    assert p['CFBundleShortVersionString']=='1.4.3' and p['CFBundleVersion']=='19'
+    assert p['CFBundleShortVersionString']=='1.5.0' and p['CFBundleVersion']=='20'
     assert p['UIDeviceFamily']==[1,2] and len(p['UISupportedInterfaceOrientations~ipad'])==4
     exe=prefix+p['CFBundleExecutable']
     assert (z.getinfo(exe).external_attr>>16)&0o111
@@ -50,13 +50,13 @@ assert all(v.startswith(('/System/Library/Frameworks/','/usr/lib/')) for v in li
 assert all(any(v.endswith('/'+name) for v in libs) for name in ['UIKit','Foundation','AVFoundation','WebKit'])
 assert any(x.endswith('/AuthenticationServices') for x in libs)
 assert '/usr/lib/libz.1.dylib' in libs
-for selector in ('ASWebAuthenticationSession','initWithURL:callbackURLScheme:completionHandler:', 'presentationAnchorForWebAuthenticationSession:', 'setPresentationContextProvider:', 'setPrefersEphemeralWebBrowserSession:', 'sync.invalid/iphone?id=','_compress2','_uncompress'):
+for selector in ('ASWebAuthenticationSession','initWithURL:callbackURLScheme:completionHandler:', 'presentationAnchorForWebAuthenticationSession:', 'setPresentationContextProvider:', 'setPrefersEphemeralWebBrowserSession:', 'sync.invalid/iphone?id=','_uncompress'):
     assert selector.encode() in b,selector
 assert 'CFBundleURLTypes' not in p
 print('System login framework, callback methods, presentation anchor, compression and iPhone URL present')
 assert b'\x00enabled\x00' not in b and b'isEnabled\x00' in b
 assert b'sync.invalid' in b
-assert not any(t in b for t in [b'OAI-Sites-Authorization',b'http.extraHeader',b'Bearer ',b'api_key'])
+assert not any(t in b for t in [b'OAI-Sites-Authorization',b'http.extraHeader',b'api_key'])
 u32=lambda i:struct.unpack_from('>I',b,i)[0]
 assert u32(sig)==0xfade0cc0
 cd=sig+u32(sig+16)
@@ -172,8 +172,8 @@ assert any(lib.endswith('/UniformTypeIdentifiers') for lib in libs)
 imports=Path('QuizletImport.h').read_text()
 assert 'writeToFile:path atomically:YES' in imports and imports.index('writeToFile:path atomically:YES')<imports.index('db=next;')
 assert 'queue[w]=@YES' in imports and 'if(builtIn(w))queue[w]' in imports
-assert all('if(canUpload(k))' in Path(f).read_text() for f in ['Mobile.h','SystemLogin.h'])
-assert 'if(!builtIn(w)||On(pending[w]))' in Path('Mobile.h').read_text()
+assert 'sentEvents=ListNew()' in Path('Mobile.h').read_text() and 'HTTPBody' not in Path('Mobile.h').read_text()
+assert 'pushBackup(before' in Path('CloudBackup.h').read_text()
 assert 'if(imported(book)||incoming' in ui and 'localQuiz(quiz)' in ui
 assert 'Vocab/Quizlet/1' in Path('Quizlet-to-Vocab.html').read_text() and 'Vocab/Quizlet/1' in imports
 assert 'localRows[key]' in ui and 'frozen' in ui and 'quizSet(cfg)' in ui
@@ -305,7 +305,7 @@ assert 'if(!EQ(page,@"type")&&!padPref(PrefType))return;' in prefs and 'importRo
 assert 'refreshPadAccount();' in main and 'if(!padPref(PrefSync)||scroll.tag!=PrefPanel)return;' in prefs
 assert 'prefIndex=i;selection();preferenceSelection();drawPreferencePane(YES);' in prefs
 assert 'if(sender.tag==4&&importing())' in main and imports.count('!importing()')==2
-assert b'Vocab 1.4.3' in b and '교재 위치'.encode('utf-16-le') in b
+assert b'Vocab 1.5.0' in b and '교재 위치'.encode('utf-16-le') in b
 routes={(key,r[1],r[0]) for key,values in data['lists'].items() for r in values}
 total=0
 groups=0

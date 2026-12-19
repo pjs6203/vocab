@@ -361,11 +361,13 @@ static void paintQuizStar(void);
 static void refreshAccountUI(void);
 #import "Mobile.h"
 #import "SystemLogin.h"
+static BOOL cloudConfigured(void);
 #import "QuizletImport.h"
 static void applyRemote(void);
 static void syncRows(void);
 #import "Appearance.h"
 #import "CardBackup.h"
+#import "CloudBackup.h"
 static void showSync(void){
     screen(@"동기화 및 백업",0,NO);syncRows();
 }
@@ -376,7 +378,7 @@ static void refreshAccountUI(void){
         refreshPadAccount();
     }else if(EQ(page,@"settings")){
         UILabel *value=(UILabel*)[scroll viewWithTag:SettingsSyncLabel];
-        value.text=incoming.count?@"새 기록":(connected||On(db[@"systemUsed"]))?@"Sites":@"";
+        value.text=incoming.count?@"새 기록":cloudConnected?@"클라우드":@"";
         [scroll viewWithTag:SettingsSyncRow].accessibilityLabel=F(@"동기화 및 백업 %@",value.text);
     }else if(EQ(page,@"sync")){
         double offset=scroll.contentOffset.y;
@@ -386,25 +388,12 @@ static void refreshAccountUI(void){
     else if(EQ(page,@"detail")||EQ(page,@"results"))updateVisibleStars(scroll);
 }
 static void syncRows(void){
-    if(syncConfigured()){
-        groupLabel(@"Sites");
-        insetRow(48);
-        statusLabel=label(scroll,status,15,YES,warning?accent:(On(db[@"link"])||On(db[@"systemUsed"]))?mint:muted,box(16,y,usable-32,48));y+=48;
-        if(incoming.count)rowAction(@"다른 기기의 새 기록",@"가져오기",^{applyRemote();});
-        rowAction(surface.pad?@"iPad 시스템 로그인":@"iPhone 시스템 로그인",On(db[@"systemUsed"])?@"동기화":@"연결하기",^{systemSync();});
-        hint(@"시스템 로그인은 동기화할 때마다 확인이 필요합니다.");
-        groupLabel(@"자동 동기화");
-        if(!On(db[@"link"])||!connected)rowAction(@"앱 내 로그인",@"자동 연동",^{startLink(YES);});
-        if(On(db[@"link"])){
-            rowAction(@"지금 동기화",@"새로고침",^{if(loginRequired)startLink(YES);else syncNow();});
-            rowAction(@"자동 동기화 중지",@"중지",^{db[@"link"]=@NO;discardSession();incoming=DictNew();setStatus(@"자동 동기화 꺼짐",NO);save();refreshAccountUI();});
-        }
-    }
+    cloudRows();
     if(qLibrary){
         groupLabel(@"Quizlet · 이 기기");
         rowAction(@"카드별 즐겨찾기 복사",F(@"%ld장",qCount(qAll)),^{copyQState();});
         rowAction(@"카드별 즐겨찾기 붙여넣기",@"복원",^{pasteQState();});
-        hint(@"Quizlet 카드와 즐겨찾기는 기기에 저장됩니다. 동일한 세트가 있는 기기에서 복원할 수 있습니다.");
+        hint(@"클라우드 백업과 별도로 카드별 즐겨찾기를 복사할 수 있습니다.");
     }
     if(Count(db[@"imports"])){
         groupLabel(@"내 세트 백업");
@@ -697,8 +686,7 @@ static void render(void){
     if(place){mode=place[@"mode"];book=place[@"volume"];unit=place[@"chapter"];sort=place[@"sort"];}
     rebuild();ready=YES;
     [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
-    if(On(db[@"link"]))startLink(NO);
-    else if(On(db[@"systemUsed"]))setStatus(@"수동 동기화",NO);
+    db[@"link"]=@NO;save();restoreDevice();
 }
 -(void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
@@ -844,9 +832,9 @@ static void render(void){
     }
     if(timerLabel&&Int(deck[@"deadline"]))timerLabel.text=durationText(Int(deck[@"deadline"])-now());
     if(busy&&!systemActive&&!EQ(page,@"login")&&now()-lastPush>45000){
-        discardSession();syncFailure(@"연결 시간 초과 · 기기 기록 유지",NO);
+        cloudEpoch++;discardSession();syncFailure(@"연결 시간 초과 · 기기 기록 유지",NO);
     }
-    if(On(db[@"link"])&&!loginRequired&&!EQ(page,@"login")&&!busy&&now()-lastPush>(changed&&connected?1200:45000))syncNow();
+    if(!busy&&!EQ(page,@"login"))syncNow();
 }
 -(void)webView:(WKWebView*)web didStartProvisionalNavigation:(WKNavigation*)nav {
     if(web!=auth)return;
@@ -883,10 +871,10 @@ static void render(void){
     self.window=[[UIWindow alloc]initWithFrame:[UIScreen mainScreen].bounds];
     self.window.rootViewController=[VocabController new];[self.window makeKeyAndVisible];return YES;
 }
--(void)applicationDidEnterBackground:(UIApplication*)a {if(ready){if(atHome()&&pager&&autoSliding)settle();[app remember];save();if(changed)syncNow();}}
+-(void)applicationDidEnterBackground:(UIApplication*)a {if(ready){if(atHome()&&pager&&autoSliding)settle();[app remember];save();syncNow();}}
 -(void)applicationDidBecomeActive:(UIApplication*)a {
     if(ready)checkNavigationAfter(0);
     if(ready&&atHome()&&pager&&oldOpaque!=UIAccessibilityIsReduceTransparencyEnabled())render();
-    if(ready&&On(db[@"link"])&&!loginRequired&&!EQ(page,@"login")&&now()-lastPush>2500)syncNow();}
+    if(ready&&!EQ(page,@"login"))syncNow();}
 @end
 int main(int argc,char **argv){@autoreleasepool{return UIApplicationMain(argc,argv,nil,NSStringFromClass([VocabDelegate class]));}}

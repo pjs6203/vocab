@@ -25,3 +25,6 @@ __pycache__/
 .DS_Store
 *.log
 .venv/
+
+# Personal backend configuration
+CloudConfig.h

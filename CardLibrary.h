@@ -42,6 +42,18 @@ static void readQLibrary(void){
     Str copy=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES).firstObject stringByAppendingPathComponent:@"Vocab-Quizlet-v1.json"];
     NSData *old=[NSData dataWithContentsOfFile:copy];
     NSData *blob=file?[NSData dataWithContentsOfFile:file]:old;
+    Str edition=db[@"cloudEdition"];
+    if([edition isKindOfClass:[NSString class]]&&edition.length==64){
+        BOOL safe=YES;
+        for(NSUInteger i=0;i<edition.length;i++){
+            unsigned short c=[edition characterAtIndex:i];if(!((c>='a'&&c<='f')||(c>='0'&&c<='9'))){safe=NO;break;}
+        }
+        if(safe){
+            NSData *restored=[NSData dataWithContentsOfFile:[path stringByAppendingString:F(@".quizlet-%@.json",edition)]];
+            Map candidate=json(restored);
+            if([candidate isKindOfClass:[NSDictionary class]]&&EQ(candidate[@"edition"],edition))blob=restored;
+        }
+    }
     Map pack=blob?[NSJSONSerialization JSONObjectWithData:blob options:0 error:0]:nil;
     if(![pack isKindOfClass:[NSDictionary class]]||!EQ(pack[@"format"],@"Vocab/CardLibrary/1"))return;
     qLibrary=pack;
